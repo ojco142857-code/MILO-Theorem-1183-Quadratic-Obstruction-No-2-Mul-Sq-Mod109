@@ -1,0 +1,19 @@
+VERIFICACION FORMAL LEAN 4.36.0 + MATHLIB — 196_Teorema_1183_No_2_Mul_Sq_109_EscaleraSuperiorYMod289_61_8_83
+Fecha local: 2026-12-30 (Honda, Tolima, Colombia)
+LEAN_NUM_THREADS=1 | lean -j 1
+Teorema1183No2MulSq109.lean EXIT_CODE=0
+Teorema1183No2MulSq109Verificado.lean EXIT_CODE=0
+sorry: 0 | sorryAx: 0 | native_decide: 0
+
+=== Salida de #print axioms (Teorema1183No2MulSq109Verificado.lean) ===
+'Teorema1183No2MulSq109Verificado.teorema_1183_no_2_mul_sq_109' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Teorema1183No2MulSq109Verificado.motor1_criterio_euler_2_mod_109' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Teorema1183No2MulSq109Verificado.motor2_necesidad_n_ne_zero' depends on axioms: [propext, Quot.sound]
+'Teorema1183No2MulSq109Verificado.motor3_testigos_exclusion_109' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Teorema1183No2MulSq109Verificado.teorema_maestro_1183' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,16 @@
+REGISTRO DE COMPILACION LEAN 4.36.0
+Paquete: 196_Teorema_1183_No_2_Mul_Sq_109_EscaleraSuperiorYMod289_61_8_83
+Modulos: Teorema1183No2MulSq109.lean, Teorema1183No2MulSq109Verificado.lean
+EXIT_1=0
+EXIT_2=0
+'Teorema1183No2MulSq109Verificado.teorema_1183_no_2_mul_sq_109' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Teorema1183No2MulSq109Verificado.motor1_criterio_euler_2_mod_109' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Teorema1183No2MulSq109Verificado.motor2_necesidad_n_ne_zero' depends on axioms: [propext, Quot.sound]
+'Teorema1183No2MulSq109Verificado.motor3_testigos_exclusion_109' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Teorema1183No2MulSq109Verificado.teorema_maestro_1183' depends on axioms: [propext, Classical.choice, Quot.sound]

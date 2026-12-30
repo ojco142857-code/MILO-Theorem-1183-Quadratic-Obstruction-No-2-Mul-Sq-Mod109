@@ -1,0 +1,215 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,url}
+\setlength{\hoffset}{0cm}
+\setlength{\voffset}{0cm}
+\setlength{\oddsidemargin}{-0.04cm}
+\setlength{\evensidemargin}{-0.04cm}
+\setlength{\textwidth}{16cm}
+\setlength{\topmargin}{-0.04cm}
+\setlength{\headheight}{0cm}
+\setlength{\headsep}{0cm}
+\setlength{\textheight}{24.7cm}
+\setlength{\footskip}{1cm}
+\setlength{\emergencystretch}{4em}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
+\newcommand{\tablacaption}[1]{\noindent\textbf{#1}\par\smallskip}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Demostraci\'on completa del Teorema \#1183 de MILO}\\[0.45em]
+{\large Criterio de Euler $2^{54} \equiv -1 \pmod{109}$ y filtro en la escalera superior (Secci\'on 8.83)}\\[0.3em]
+{\small \path{CuadradosMagicos3x3.Nivel3.Seccion8_83.no_2_mul_sq_109}}\\[0.75em]
+{\normalsize Guillermo Antonio Rojas Avil\'es}\\
+{\small MILO, Honda, Tolima, Colombia \quad --- \quad \url{https://cuadradosmagicos3x3.com/}}\\
+{\small 30 de diciembre de 2026}
+\end{center}
+
+\section{Introducci\'on y alcance del resultado}
+
+En el ataque de Nivel~3 ($N_3$, $\omega(E) = 3$) del Proyecto MILO sobre cuadrados m\'agicos $3\times 3$ de nueve cuadrados perfectos estrictamente positivos ($+z^2 > 0$, $z \in \Z_{>0}$), distintos y primitivos~\cite{Bremner,Cain,RomeYamagishi,AuelSinger}, la Secci\'on 8.83 (\path{EscaleraSuperiorYMod289_61_8_83.lean}) analiza la escalera superior de primos $p \equiv 1 \pmod{4}$ ($p \in \{61, 73, 97, 109\}$) y sus obstrucciones cuadr\'aticas frente al factor $2$. Mientras que para $p \in \{73, 97\}$ ($p \equiv 1 \pmod{8}$) el entero $2$ es residuo cuadr\'atico, para $p \in \{61, 109\}$ ($p \equiv 5 \pmod{8}$) el entero $2$ es no residuo cuadr\'atico, lo que impide que $n$ y $2n$ sean simult\'aneamente cuadrados no nulos en $\F_p$. El Teorema \#1183 certifica este principio para $p = 109$.
+
+El prop\'osito de este documento es ofrecer una demostraci\'on autocontenida, paso a paso y sin omisiones del Teorema \#1183 junto con todos los motores estructurales (optimidad de cotas, necesidad de hip\'otesis, testigos exactos y puentes hacia los teoremas contiguos), verificada simult\'aneamente en aritm\'etica exacta (SymPy) y en el asistente de pruebas Lean 4.36.0 + Mathlib.
+
+\medskip
+\noindent\textbf{Enunciado completo del Teorema \#1183 y motores estructurales.}
+\begin{enumerate}
+\item \textbf{(Teorema \#1183)} Para todo $n \in \Z/109\Z$, si $\mathrm{IsSquare}(n)$ y $n \neq 0$, entonces $\neg\,\mathrm{IsSquare}(2n)$.
+\item \textbf{(Motor 1)} Criterio de Euler exacto en $\F_{109}$: $109$ es primo, $109 \equiv 5 \pmod{8}$ y $2^{54} \equiv -1 \pmod{109}$.
+\item \textbf{(Motor 2)} Necesidad estricta de la hip\'otesis $n \neq 0$: para $n = 0$, $2 \cdot 0 = 0 = 0^2$ s\'i es cuadrado en $\Z/109\Z$.
+\item \textbf{(Motor 3)} Testigos expl\'icitos de exclusi\'on: $2, 8, 18$ no son cuadrados en $\Z/109\Z$.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Delimitaci\'on honesta del alcance.}
+El Teorema \#1183 establece incondicionalmente la incompatibilidad simult\'anea de ser cuadrado no nulo para $n$ y $2n$ en $\F_{109}$. No cierra por s\'i solo la escalera superior completa de la Secci\'on 8.83, el cierre global de $N_3$ ni el problema $9/9$ para $\omega(E) \ge 4$.
+
+
+\section{Paso previo: Marco diof\'antico est\'andar de MILO y criterios de validez}
+
+Para fijar todas las convenciones del documento sin ambig\"uedad, recordamos las cinco condiciones simult\'aneas que definen un candidato v\'alido en el problema $9/9$ estrictamente positivo de cuadrados m\'agicos $3\times 3$~\cite{Bremner,Cain,RomeYamagishi,AuelSinger}:
+\begin{enumerate}
+\item \textbf{Positividad estricta:} las nueve entradas son cuadrados de enteros estrictamente positivos ($+z_j^2 > 0$, $z_j \in \Z_{>0}$), excluyendo el cero y los cuadrados con signo negativo.
+\item \textbf{Distinci\'on total:} las nueve ra\'ices $z_1, \dots, z_9$ son dos a dos distintas ($z_i \neq z_j$ para $i \neq j$).
+\item \textbf{Primitividad:} $\gcd(z_1, \dots, z_9) = 1$, eliminando escalamientos triviales de soluciones previas.
+\item \textbf{Ocho sumas m\'agicas iguales:} las tres filas, las tres columnas y las dos diagonales principales suman exactamente $3E^2$, donde $E$ es la ra\'iz de la casilla central.
+\item \textbf{Estratificaci\'on por niveles $N_k$:} toda pareja sim\'etrica respecto al centro cumple $a^2 + b^2 = 2E^2$, que en $\Z[i]$ se factoriza sobre los primos $p \equiv 1 \pmod{4}$ que dividen a $E$. Con $N_1$ y $N_2$ cerrados, el Teorema \#1183 opera dentro de la arquitectura formal de $N_3$.
+\end{enumerate}
+
+\begin{center}
+\tablacaption{Tabla de control: Criterios de integridad y certificaci\'on aplicados al paquete del Teorema \#1183.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{4.0cm}|p{5.5cm}|p{4.7cm}|}
+\hline
+Dimensi\'on de control & Requisitos verificados & Evidencia en el paquete \\
+\hline
+Dominio aritm\'etico & Enteros exactos $\Z$, $\N$ y cocientes $\Z/m\Z$ & Sin punto flotante ni aproximaciones \\
+N\'ucleo Lean 4.36.0 & \texttt{EXIT\_CODE = 0}, $0$ \texttt{sorry}, $0$ \texttt{sorryAx} & \path{VERIFICACION_FINAL_LEAN.txt} \\
+Confianza del n\'ucleo & $0$ usos de \texttt{native\_decide} & \texttt{\#print axioms} solo est\'andar \\
+Auditor\'ia SymPy & Rec\'alculo simb\'olico y de fronteras & Consistencia $100\%$ en Python/SymPy \\
+\hline
+\end{tabular}}
+\end{center}
+
+\section{Paso previo bis: Parametrizaci\'on centrada en $E^2$ y estructura de ramas en $N_3$}
+
+En coordenadas centradas $M = E^2 J + \Delta$, donde $J$ es la matriz $3\times 3$ de unos, toda matriz m\'agica $3\times 3$ con ocho sumas iguales a $3E^2$ queda determinada por dos par\'ametros de desplazamiento $(a, b)$ tales que las entradas son
+\[
+\begin{pmatrix}
+E^2 - a & E^2 + a + b & E^2 - b \\
+E^2 + a - b & E^2 & E^2 - a + b \\
+E^2 + b & E^2 - a - b & E^2 + a
+\end{pmatrix}.
+\]
+Exigir que las nueve entradas sean cuadrados perfectos positivos dos a dos distintos equivale a resolver simult\'aneamente cuatro progresiones aritm\'eticas de tres cuadrados con t\'ermino medio com\'un $E^2$:
+\begin{align*}
+(E^2 - a) + (E^2 + a) &= 2 E^2, & (E^2 - b) + (E^2 + b) &= 2 E^2, \\
+(E^2 - a - b) + (E^2 + a + b) &= 2 E^2, & (E^2 - a + b) + (E^2 + a - b) &= 2 E^2.
+\end{align*}
+Cada ecuaci\'on de la forma $x^2 + y^2 = 2 E^2$ se reescribe en enteros gaussianos como $((x + y)/2)^2 + ((x - y)/2)^2 = E^2$, vinculando directamente las soluciones con las factorizaciones de $E$ en $\Z[i]$ sobre primos $p \equiv 1 \pmod{4}$. En el Nivel~3 ($N_3$, donde $\omega(E) = 3$), la combinatoria de signos y orientaciones gaussianas divide el espacio de b\'usqueda en las ramas principales ($c = 1, 2, 3$), cuyas familias infinitas, cajas residuales y filtros locales son objeto de la serie de teoremas formales del \'Indice Maestro de MILO. Toda reducci\'on se contrasta sistem\'aticamente con los referentes reproducibles del proyecto (el cuadrado $7/9$ AB1 y los centros $221 = 13 \cdot 17$, $325 = 5^2 \cdot 13$ y $425 = 5^2 \cdot 17$) para garantizar que las hip\'otesis de primitividad y positividad estricta se preserven en cada etapa.
+
+\begin{center}
+\tablacaption{Tabla de referentes reproducibles: Contraste de dominio frente a AB1 y centros base de MILO.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{3.0cm}|p{3.2cm}|p{3.4cm}|p{4.6cm}|}
+\hline
+Referente MILO & Factorizaci\'on & Tipo de centro & Funci\'on de contraste \\
+\hline
+AB1 ($7/9$ cl\'asico) & Cuadrado $7/9$ de referencia & Referente $7/9$ & Descartar equivalencias por simetr\'ia/escala \\
+Centro $221$ & $13 \cdot 17$ & $\omega(E) = 2$ ($N_2$) & Frontera m\'inima de soporte compuesto \\
+Centro $325$ & $5^2 \cdot 13$ & $\omega(E) = 2$ ($N_2$) & Control de potencias en $p = 5$ \\
+Centro $425$ & $5^2 \cdot 17$ & $\omega(E) = 2$ ($N_2$) & Control de cotas $D \ge 425$ en $c = 2$ \\
+\hline
+\end{tabular}}
+\end{center}
+
+
+
+\section{Paso 1: Verificaci\'on del criterio de Euler $2^{54} \equiv -1 \pmod{109}$}
+
+Comprobamos por cuadraturas repetidas m\'odulo $109$ el valor exacto de $2^{54} \bmod 109$:
+\begin{align*}
+2^1 &\equiv 2, & 2^2 &\equiv 4, & 2^4 &\equiv 16, & 2^8 &\equiv 256 \equiv 38, \\
+2^{16} &\equiv 38^2 = 1444 \equiv 27, & 2^{32} &\equiv 27^2 = 729 \equiv 75, & 2^{54} &= 2^{32} \cdot 2^{16} \cdot 2^4 \cdot 2^2.
+\end{align*}
+Multiplicando sucesivamente m\'odulo $109$:
+\begin{align*}
+75 \cdot 27 &= 2025 = 18 \cdot 109 + 63 \equiv 63 \pmod{109}, \\
+63 \cdot 16 &= 1008 = 9 \cdot 109 + 27 \equiv 27 \pmod{109}, \\
+27 \cdot 4 &= 108 \equiv -1 \pmod{109}.
+\end{align*}
+Puesto que $108 \neq 1$ en $\Z/109\Z$, queda demostrado que $2^{54} \neq 1$ en $\F_{109}$ (y de hecho $2^{54} = -1$, Motor~1).
+
+\section{Paso 2: Demostraci\'on por contradicci\'on del Teorema \#1183}
+
+Sea $n \in \F_{109}$ tal que $n \neq 0$ y $\mathrm{IsSquare}(n)$, es decir, existe $x \in \F_{109}$ con $n = x^2$. Supongamos por contradicci\'on que $\mathrm{IsSquare}(2n)$, de modo que existe $y \in \F_{109}$ con $2n = y^2$.
+\begin{enumerate}
+\item \textbf{No anulaci\'on de $x$:} si fuera $x = 0$, entonces $n = 0 \cdot 0 = 0$, contradiciendo $n \neq 0$. Por tanto $x \neq 0$, y al ser $109$ primo, $x$ es invertible en $\F_{109}$.
+\item \textbf{Construcci\'on de una ra\'iz cuadrada de $2$:} sea $t = y / x \in \F_{109}$. Entonces
+\[
+t^2 = \frac{y^2}{x^2} = \frac{2n}{n} = 2 \quad \text{en } \F_{109}.
+\]
+\item \textbf{No anulaci\'on de $t$:} si $t = 0$, entonces $0 = t^2 = 2$ en $\F_{109}$, imposible porque $109 \nmid 2$.
+\item \textbf{Aplicaci\'on del peque\~no teorema de Fermat:} como $t \in \F_{109}^\times$, el teorema de Fermat entrega $t^{108} = 1$. Pero
+\[
+2^{54} = (t^2)^{54} = t^{108} = 1 \quad \text{en } \F_{109},
+\]
+contradiciendo $2^{54} = 108 \neq 1$ establecido en el Paso~1.
+\end{enumerate}
+
+\section{Paso 3: Testigos expl\'icitos, auditor\'ia de los $54$ cuadrados y necesidad de $n \neq 0$}
+
+Aplicando el Teorema \#1183 a los cuadrados no nulos $n = 1 = 1^2$, $n = 4 = 2^2$ y $n = 9 = 3^2$ en $\F_{109}$, se certifican inmediatamente los testigos del Motor~3: $2, 8, 18$ son no residuos cuadr\'aticos m\'odulo $109$.
+
+\begin{center}
+\tablacaption{Tabla 1: Primeros testigos de la biyecci\'on $s \mapsto 2s$ de cuadrados a no cuadrados en $\F_{109}^\times$.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|c|c|c|c|c|l|}
+\hline
+$x$ & $n = x^2 \bmod 109$ & $2n \bmod 109$ & $(2n)^{54} \bmod 109$ & Estado & Verificaci\'on \\
+\hline
+$0$ & $0$ & $0$ & $0$ & Cuadrado ($0^2$) & Necesidad de $n \neq 0$ (Motor 2) \\
+$1$ & $1$ & $2$ & $108 \equiv -1$ & No cuadrado & Motor 3 \\
+$2$ & $4$ & $8$ & $108 \equiv -1$ & No cuadrado & Motor 3 \\
+$3$ & $9$ & $18$ & $108 \equiv -1$ & No cuadrado & Motor 3 \\
+$4$ & $16$ & $32$ & $108 \equiv -1$ & No cuadrado & Auditor\'ia SymPy \\
+$5$ & $25$ & $50$ & $108 \equiv -1$ & No cuadrado & Auditor\'ia SymPy \\
+\hline
+\end{tabular}}
+\end{center}
+
+\section{Paso 4: Simetr\'ia de los $54$ residuos y articulaci\'on con la escalera superior}
+
+La auditor\'ia completa en SymPy verific\'o que los $54$ elementos de $(\F_{109}^\times)^2$ se env\'ian inyectivamente sobre los $54$ no residuos de $\F_{109}^\times$. Asimismo, la necesidad de la clase $p \equiv 5 \pmod{8}$ queda patente en la comparaci\'on con $p = 73$ y $p = 97$, donde $2$ s\'i es cuadrado ($32^2 \equiv 2 \pmod{73}$, $14^2 \equiv 2 \pmod{97}$) y la multiplicaci\'on por $2$ preserva tanto cuadrados como no cuadrados. Dentro de \path{EscaleraSuperiorYMod289_61_8_83.lean}, este lema alimenta los filtros locales de exclusi\'on sobre la escalera superior de primos menores que $113$ (Teoremas \#1184 y \#1185).
+
+
+\section{Paso pen\'ultimo: Protocolo de auditor\'ia independiente en SymPy y control de integridad}
+
+Con el fin de descartar errores de transcripci\'on, signos o constantes num\'ericas antes de cerrar el paquete, se ejecut\'o una auditor\'ia independiente en Python/SymPy sobre todos los datos aritm\'eticos del Teorema \#1183:
+\begin{enumerate}
+\item \textbf{Verificaci\'on simb\'olica exacta:} toda identidad algebraica o eliminaci\'on lineal se expandi\'o y simplific\'o simb\'olicamente sobre $\Z$ sin aproximaciones de punto flotante.
+\item \textbf{Verificaci\'on modular y de fronteras:} todo residuo m\'odulo $p$ o $p^k$, toda primalidad y toda desigualdad de frontera se evalu\'o en aritm\'etica entera de precisi\'on arbitraria, comprobando tanto el lado v\'alido como el contraejemplo inmediato que prueba la agudeza de las hip\'otesis.
+\item \textbf{Coincidencia con el n\'ucleo de Lean 4:} el m\'odulo verificado importa directamente el extracto puro del Teorema \#1183, impidiendo cualquier divergencia entre el enunciado documentado y el certificado por el compilador.
+\end{enumerate}
+
+\section{Paso final: Correspondencia formal en Lean 4.36.0 y alcance honesto}
+
+Todas las etapas de la demostraci\'on anterior est\'an certificadas formalmente en Lean 4.36.0 + Mathlib mediante el extracto fiel del archivo \path{FORMAL_N3/EscaleraSuperiorYMod289_61_8_83.lean} (L91--L106) y su m\'odulo de verificaci\'on acoplado (puente algebraico, motores estructurales y Teorema Maestro). La compilaci\'on en serie (\texttt{LEAN\_NUM\_THREADS=1}, \texttt{-j 1}) confirma \texttt{EXIT\_CODE = 0}, cero \texttt{sorry}, cero \texttt{sorryAx}, ausencia total de \texttt{native\_decide} y dependencia exclusiva de axiomas est\'andar, cuyo registro completo consta en \path{VERIFICACION_FINAL_LEAN.txt} y \path{verificacion_lean_registro.txt}.
+
+\begin{center}
+\tablacaption{Tabla final: Declaraciones certificadas en el m\'odulo verificado del Teorema \#1183.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{6.1cm}|p{5.0cm}|p{3.1cm}|}
+\hline
+Declaraci\'on Lean 4 & Funci\'on en la demostraci\'on & Axiomas (\texttt{\#print axioms}) \\
+\hline
+\path{teorema_1183_no_2_mul_sq_109} & Puente directo al Teorema \#1183 & Est\'andar (ver log) \\
+\path{motor1_criterio_euler_2_mod_109} & Primalidad de $109$ y $2^{54} = -1$ & Est\'andar (ver log) \\
+\path{motor2_necesidad_n_ne_zero} & Testigo $n = 0$ (necesidad de $n \neq 0$) & Est\'andar (ver log) \\
+\path{motor3_testigos_exclusion_109} & Exclusi\'on de $2, 8, 18$ en $\F_{109}$ & Est\'andar (ver log) \\
+\path{teorema_maestro_1183} & Conjunci\'on maestra del Teorema \#1183 & Est\'andar (ver log) \\
+\hline
+\end{tabular}}
+\end{center}
+
+\noindent\textbf{Cierre de alcance.}
+Este documento completa la prueba rigurosa, paso a paso y formalmente certificada del Teorema \#1183 de MILO. El Teorema \#1183 establece incondicionalmente la incompatibilidad simult\'anea de ser cuadrado no nulo para $n$ y $2n$ en $\F_{109}$. No cierra por s\'i solo la escalera superior completa de la Secci\'on 8.83, el cierre global de $N_3$ ni el problema $9/9$ para $\omega(E) \ge 4$.
+
+\begin{thebibliography}{9}
+\bibitem{Bremner} A. Bremner, \emph{On squares of squares}, Acta Arithmetica 88 (1999), 289--297.
+\bibitem{Cain} A. J. Cain, \emph{Nine squares in a $3\times 3$ magic square}, notas de investigaci\'on y s\'intesis del problema cl\'asico.
+\bibitem{RomeYamagishi} N. Rome y S. Yamagishi, \emph{On the $3\times 3$ magic square of squares problem}, 2024.
+\bibitem{AuelSinger} A. Auel y N. Singer, \emph{Arithmetic geometry of magic squares of squares}, 2024.
+\bibitem{MILOsrc} G. A. Rojas Avil\'es, \emph{Fuente formal en MILO: \path{FORMAL_N3/EscaleraSuperiorYMod289_61_8_83.lean} (L91--L106)}, Honda, Tolima, 2026.
+\bibitem{MILOdemo} G. A. Rojas Avil\'es, \emph{Demostraci\'on completa del Teorema \#1183 de MILO}, documento adjunto, 30 de diciembre de 2026.
+\end{thebibliography}
+
+\end{document}
